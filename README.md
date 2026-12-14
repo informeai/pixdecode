@@ -39,3 +39,23 @@ cobrança, valor, recebedor, cidade, TxID e validação do CRC16
 go build -o pixdecode ./cmd/pixdecode
 go test ./...
 ```
+
+## PIX dinâmico
+
+No dinâmico, o BR Code traz só uma URL de cobrança. A CLI busca os dados:
+
+```bash
+pixdecode -dinamico "<copia e cola dinâmico>"
+```
+
+## API (back-end)
+
+`cmd/pixdecode-api` expõe a busca do dinâmico para a ferramenta web:
+
+```
+GET /healthz
+GET /api/pix/dinamico?url=<url-da-cobranca>
+GET /api/pix/dinamico?brcode=<copia-e-cola>
+```
+
+Deploy na VPS: `deploy/deploy.sh` (systemd, porta 8081).

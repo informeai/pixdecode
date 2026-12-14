@@ -1,0 +1,17 @@
+[Unit]
+Description=pixdecode-api — back-end do pixdecode (PIX dinâmico)
+After=network.target
+
+[Service]
+ExecStart=/opt/pixdecode-api/pixdecode-api
+Environment=PORT=8081
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

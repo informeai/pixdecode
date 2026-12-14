@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/informeai/pixdecode/internal/dinamico"
 	"github.com/informeai/pixdecode/internal/pix"
 )
 
@@ -20,11 +22,13 @@ Uso:
   pixdecode -json "<codigo>"
 
 Flags:
-  -json   saída em JSON
+  -json      saída em JSON
+  -dinamico  se for PIX dinâmico, busca a cobrança na URL do payload
 `
 
 func main() {
 	jsonOut := flag.Bool("json", false, "saída em JSON")
+	buscarDinamico := flag.Bool("dinamico", false, "busca a cobrança se for PIX dinâmico")
 	flag.Usage = func() { fmt.Fprint(os.Stderr, uso) }
 	flag.Parse()
 
@@ -44,9 +48,20 @@ func main() {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		_ = enc.Encode(p)
-		return
+	} else {
+		imprimir(p)
 	}
-	imprimir(p)
+
+	if *buscarDinamico && p.URL != "" {
+		cobranca, err := dinamico.Buscar(context.Background(), p.URL)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "erro buscando cobrança:", err)
+			os.Exit(1)
+		}
+		fmt.Println("\nCobrança dinâmica:")
+		b, _ := json.MarshalIndent(cobranca, "", "  ")
+		fmt.Println(string(b))
+	}
 }
 
 func lerEntrada(args []string) (string, error) {
