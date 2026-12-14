@@ -31,7 +31,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         ":" + porta,
-		Handler:      cors(mux),
+		Handler:      logRequisicoes(cors(mux)),
 		ReadTimeout:  10 * time.Second,
 		WriteTimeout: 20 * time.Second,
 	}
@@ -75,6 +75,28 @@ func erro(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(map[string]string{"erro": msg})
+}
+
+// logRequisicoes registra método, rota, status e duração de cada chamada.
+// A query string fica de fora de propósito: ela carrega o copia-e-cola.
+func logRequisicoes(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		inicio := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		log.Printf("%s %s %d %s %s", r.Method, r.URL.Path, rec.status,
+			time.Since(inicio).Round(time.Millisecond), r.RemoteAddr)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(status int) {
+	r.status = status
+	r.ResponseWriter.WriteHeader(status)
 }
 
 // cors libera só o site do informeai (e localhost para desenvolvimento).
